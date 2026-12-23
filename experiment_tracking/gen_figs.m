@@ -27,7 +27,7 @@ overfill_all = load_exp(EXP_DIR, 'exp_overfill'); % all overfill trials
 %% selecting best param set
 [best, results, fit] = select_best_params(results, underfill, overfill, ...
     'RaftParams', RAFT_PARAMS, 'Objective', 'curve', 'Rank', 1, ...
-    'Horizon', 3600*2, 'FillValue', 1, 'Verbose', true);
+    'Horizon', 3600*2, 'FillValue', 1);
 
 print_fit_summary(results, best, underfill.Stats, overfill.Stats);
 
@@ -36,7 +36,7 @@ uSim = results.underfill_avgnt{best.underfill};
 oSim = results.overfill_avgnt{best.overfill};
 figs = struct();
 
-% ===== Fig. 3: normalized bridge extension, individual trials ========
+% Fig. 3: normalized bridge extension, individual trials
 ylab3 = 'Normalized bridge extension';
 p = [exp_panel(underfill, 'MaxDist', false, UNDERFILL_SUBSET, false, 1, [0 100], ylab3), ...
      exp_panel(overfill,  'MaxDist', false, [],               false, 1, [0 100], ylab3)];
@@ -46,7 +46,7 @@ title(ax(2), 'Overfill');
 axi = add_inset(ax(2), exp_panel(overfill_all, 'MaxDist', false, [], false, 1), [0.55 0.10 0.40 0.40]);
 xlabel(axi, ''); ylabel(axi, '');
 
-% ===== Fig. 8: mean bridge length, experiment vs ABM ==================
+% Fig. 8: mean bridge length, experiment vs ABM
 p = [comparison_panel(underfill, uSim, true, RED), ...
      comparison_panel(overfill,  oSim, true, RED)];
 [figs.Fig8, ax] = assemble(p, 1, 2, 'Fig 8', [26 11]);
@@ -60,7 +60,7 @@ ylabel(axi, '');
 axi = add_inset(ax(2), comparison_panel(overfill,  oSim, false, RED), [0.47 0.06 0.50 0.40]);
 ylabel(axi, '');
 
-% ===== Fig. S1: bowl coverage ========================================
+% Fig. S1: bowl coverage
 p = [exp_panel(underfill,    'BowlFraction', false, UNDERFILL_SUBSET, false, 1, [0 100]), ...
      exp_panel(underfill,    'BowlFraction', true,  UNDERFILL_SUBSET, false, 1, [0 100]), ...
      exp_panel(overfill,     'BowlFraction', false, [],               false, 1, [0 100]), ...
@@ -68,7 +68,7 @@ p = [exp_panel(underfill,    'BowlFraction', false, UNDERFILL_SUBSET, false, 1, 
 [figs.FigS1, ax] = assemble(p, 2, 2, 'Fig S1', [22 18]);
 add_inset(ax(3), exp_panel(overfill_all, 'BowlFraction', false, [], false, 1), [0.50 0.50 0.46 0.46]);
 
-% ===== Fig. S2: individual underfill experiments =====================
+% Fig. S2: individual underfill experiments
 p = gobjects(1, 6);
 for g = 1:3
     p(g)   = exp_panel(underfill, 'MaxDist',      false, TRIAL_GROUPS{g}, false, 6,             [0 100]);
@@ -83,6 +83,32 @@ for g = 1:3
     p(g+3) = sim_traj_panel(oSim, false, 'min', TRIAL_GROUPS{g});
 end
 figs.FigS3 = assemble(p, 2, 3, 'Fig S3', [30 16]);
+
+% Figs. S4, S5: one-at-a-time parameter sensitivity around the best fits
+MAKE_RAW_TIME_VERSIONS = false;                % also make raw-time companions
+ANCHOR_FIELDS = {'r', 'J', 'P', 'T', 'P_rr', 'P_rl'};  % parameters that define a run
+PANEL_PARAMS  = {'P', 'P_rl', 'P_rr', 'J'};   % panel order; add 'r' for K
+
+sens = struct();
+sens.tol       = 1e-9;
+sens.yScale    = 6;                           % normalized length -> cm
+sens.labelFont = 14;
+sens.axisFont  = 15;
+sens.symbols   = struct('P', 'P_w', 'P_rl', 'P_t', 'P_rr', 'P_r', 'J', 'J', 'r', 'K');
+
+sensU = sens;
+sensU.anchor = pick_fields(uSim.params, ANCHOR_FIELDS);
+sensU.params = PANEL_PARAMS;
+sensO = sens;
+sensO.anchor = pick_fields(oSim.params, ANCHOR_FIELDS);
+sensO.params = PANEL_PARAMS(~ismember(PANEL_PARAMS, RAFT_PARAMS));  % rafting has no effect on overfill
+
+figs.FigS4 = sensitivity_figure(results.underfill_avgnt, underfill.Stats, true, 'Fig S4', sensU);
+figs.FigS5 = sensitivity_figure(results.overfill_avgnt,  overfill.Stats,  true, 'Fig S5', sensO);
+if MAKE_RAW_TIME_VERSIONS
+    figs.FigS4_raw = sensitivity_figure(results.underfill_avgnt, underfill.Stats, false, 'Fig S4 (raw time)', sensU);
+    figs.FigS5_raw = sensitivity_figure(results.overfill_avgnt,  overfill.Stats,  false, 'Fig S5 (raw time)', sensO);
+end
 
 % Fig. S6: with vs without preferential joining
 nonpref = load_sim_results(NONPREF_DIR);
@@ -171,8 +197,8 @@ gp_odefun    = @(t, H) growth_rate(t, H, GP_N, GP_c, GP_s, GP_R);
 gp_event_fun = @(t, H) hit_R_event(t, H, GP_H_end);
 gp_opts  = odeset('Events', gp_event_fun, 'RelTol', 1e-8, 'AbsTol', 1e-10, 'MaxStep', 0.01);
 [tGP, HGP] = ode45(gp_odefun, [0 GP_tmax], GP_H0, gp_opts);
-[tauGP, iu] = unique(tGP / tGP(end));          % t* = time to reach H_end
-curveGP = interp1(tauGP, HGP(iu), tauGrid);    % already in cm
+[tauGP, iu] = unique(tGP / tGP(end)); % t* = time to reach H_end
+curveGP = interp1(tauGP, HGP(iu), tauGrid); % already in cm
 
 % occupancy chain
 M   = readmatrix(OC_FILE);
@@ -180,7 +206,7 @@ tOC = M(1, :);
 LOC = M(3, :) * Y_SCALE;
 ok  = ~isnan(tOC) & ~isnan(LOC);
 tOC = tOC(ok);  LOC = LOC(ok);
-jEnd  = find(LOC >= max(LOC) - 1e-9, 1);       % first time the chain reaches full length
+jEnd  = find(LOC >= max(LOC) - 1e-9, 1); % first time the chain reaches full length
 tauOC = tOC / tOC(jEnd);
 [tauOC, iu] = unique(tauOC);  LOC = LOC(iu);
 curveOC = interp1(tauOC, LOC, tauGrid);
@@ -375,4 +401,103 @@ function [value, isterminal, direction] = hit_R_event(~, H, R)
     value = H - (R - 1e-4);
     isterminal = 1;
     direction = 1;
+end
+
+% parameter sensitivity (Figs. S4, S5)
+function fig = sensitivity_figure(sims, stats, useNorm, name, opt)
+nP     = numel(opt.params);
+nCols  = 2;
+nRows  = ceil(nP / nCols);
+sizeCm = [22 9*nRows];
+fig = figure('Name', name, 'NumberTitle', 'off', 'Color', 'w', ...
+             'Units', 'centimeters', 'Position', [2 2 sizeCm]);
+match_page_to_figure(fig, sizeCm);
+
+if useNorm
+    tExp = stats.NormTime;
+    yExp = stats.NormMeanBridgeLengthOverTime * opt.yScale;
+else
+    tExp = stats.AvgTime / 60;
+    yExp = stats.MeanBridgeLengthOverTime * opt.yScale;
+end
+
+for k = 1:nP
+    prm = opt.params{k};
+    sym = opt.symbols.(prm);
+    [idx, vals] = one_at_a_time(sims, opt.anchor, prm, opt.tol);
+    n = numel(idx);
+
+    ax = subplot(nRows, nCols, k);
+    hold(ax, 'on');
+    c = parula(256);                          % drop the light-yellow end
+    cols = c(round(linspace(1, 180, max(n, 2))), :);
+
+    h = gobjects(1, n + 1);
+    h(1) = plot(ax, tExp, yExp, 'k', 'LineWidth', 1.5);
+    xMax = max(tExp);
+    for j = 1:n
+        [t, y] = sim_curve(sims{idx(j)}, useNorm, opt.yScale);
+        h(j + 1) = plot(ax, t, y, 'Color', cols(j, :), 'LineWidth', 2);
+        xMax = max(xMax, max(t));
+    end
+
+    ax.FontSize = opt.axisFont;
+    ax.Box = 'on';
+    labels = [{'Experiment'}, arrayfun(@(v) sprintf('%s = %g', sym, v), vals, 'UniformOutput', false)];
+    lg = legend(ax, h, labels, 'Location', 'southeast', 'Box', 'off', 'FontSize', opt.axisFont);
+    lg.ItemTokenSize = [15 18];
+    title(ax, sprintf('Varying parameter %s', sym), 'FontSize', opt.axisFont, 'FontWeight', 'normal');
+    ylabel(ax, 'Distance (cm)', 'FontSize', opt.labelFont);
+    if useNorm
+        xlabel(ax, 'Normalized time', 'FontSize', opt.labelFont);
+        xlim(ax, [0 1]);
+    else
+        xlabel(ax, 'Time (min)', 'FontSize', opt.labelFont);
+        xlim(ax, [0 xMax]);
+    end
+    ylim(ax, [0 opt.yScale]);
+    hold(ax, 'off');
+    text(ax, -0.14, 1.06, char('A' + k - 1), 'Units', 'normalized', ...
+         'FontSize', 14, 'FontWeight', 'bold');
+end
+end
+
+function [t, y] = sim_curve(S, useNorm, yScale)
+% mean bridge length for one parameter set, in cm
+if useNorm
+    t = S.norm_time;      y = S.norm_avg_length;
+else
+    t = S.raw_time / 60;  y = S.avg_length;
+end
+m = min(numel(t), numel(y));
+t = t(1:m);
+y = y(1:m) * yScale;
+end
+
+function [idx, vals] = one_at_a_time(sims, anchor, prm, tol)
+% runs matching the anchor on every field except prm, sorted by prm
+fields = fieldnames(anchor);
+others = setdiff(fields, prm);
+idx  = [];
+vals = [];
+for i = 1:numel(sims)
+    P = sims{i}.params;
+    if ~all(isfield(P, fields)), continue, end
+    if all(cellfun(@(f) abs(double(P.(f)) - double(anchor.(f))) <= tol, others))
+        idx(end+1)  = i;                 %#ok<AGROW>
+        vals(end+1) = double(P.(prm));   %#ok<AGROW>
+    end
+end
+[vals, keep] = unique(vals);
+if numel(keep) < numel(idx)
+    warning('Duplicate runs for %s in the sweep; using the first of each.', prm);
+end
+idx = idx(keep);
+end
+
+function A = pick_fields(P, names)
+A = struct();
+for k = 1:numel(names)
+    A.(names{k}) = P.(names{k});
+end
 end

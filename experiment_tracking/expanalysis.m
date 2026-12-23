@@ -1,6 +1,6 @@
 create_analyzed_data('overfill')
 create_analyzed_data('overfill_long_trials_removed')
-%create_analyzed_data('underfill')
+create_analyzed_data('underfill')
 
 function create_analyzed_data(type)
 %datapath = ['../data/video_tracking_data/' type '/*.mat'];

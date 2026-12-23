@@ -34,14 +34,14 @@ labels  = {'Underfill', 'Overfill (<= 2 h)', 'Overfill (all)'};
 simcond = {'underfill', 'overfill', 'overfill'};
 nC      = numel(data);
 
-%% ------------------------------------------------ best-fit parameter sets
+%% best-fit parameter sets
 section('Best-fit ABM parameter sets');
 for c = 1:2
     fprintf('  %s (set %d):\n', labels{c}, best.(simcond{c}));
     disp(results.([simcond{c} '_avgnt']){best.(simcond{c})}.params);
 end
 
-%% ---------------------------------------------- peak number of proto-bridges
+%% peak number of proto-bridges
 section('Peak number of proto-bridges');
 pk = cell(1, nC); tp = cell(1, nC);
 for c = 1:nC
@@ -59,7 +59,7 @@ for c = 2:nC
     welch(sprintf('Peak time,  Underfill vs %s', labels{c}), tp{1}/60, tp{c}/60, ' min');
 end
 
-%% --------------------------------------------------------- completion time
+%% completion time
 section('Completion time (min)');
 for c = 1:nC
     t = data{c}.Stats.CompletionTimesSec(:) / 60;
@@ -79,51 +79,7 @@ for c = 1:nC
     end
 end
 
-%% ------------------------------------------------------------ bowl coverage
-% per-trial max coverage, restricted to frames up to completion
-covMax = cell(1, nC);
-for c = 1:nC
-    covMax{c} = trial_vals_precompletion(data{c}.Data, cov_field, @max);
-end
-
-section('Maximum bowl coverage fraction before completion');
-for c = 1:nC
-    f = covMax{c};
-    fprintf('  %-18s %.3f +/- %.3f (n = %d), CV = %.3f\n', labels{c}, ...
-        mean(f, 'omitnan'), std(f, 'omitnan'), sum(~isnan(f)), ...
-        std(f, 'omitnan') / mean(f, 'omitnan'));
-end
-
-section('Maximum bowl coverage before completion: underfill vs overfill (two-tailed)');
-covU = covMax{1}(~isnan(covMax{1}));
-for c = 2:nC
-    covO = covMax{c}(~isnan(covMax{c}));
-    [~, p, ci, stats] = ttest2(covU, covO, 'Vartype', 'unequal', 'Tail', 'both');
-    fprintf('  Underfill vs %s: t(%.1f) = %.2f, p = %.4f (two-tailed), 95%% CI of difference [%.3f, %.3f]\n', ...
-        labels{c}, stats.df, stats.tstat, p, ci(1), ci(2));
-    p_rs = ranksum(covU, covO, 'tail', 'both');
-    fprintf('    Wilcoxon rank-sum: p = %.4f (two-tailed, n = %d vs %d)\n', p_rs, numel(covU), numel(covO));
-end
-
-section('Spearman correlation: max coverage before completion vs completion time');
-for c = 1:nC
-    x  = covMax{c};
-    y  = data{c}.Stats.CompletionTimesSec(:) / 60;
-    ok = ~isnan(x) & ~isnan(y);
-    [rho, p] = corr(x(ok), y(ok), 'Type', 'Spearman');
-    fprintf('  %-18s rho = %.3f, p = %.4f (two-tailed), n = %d\n', labels{c}, rho, p, sum(ok));
-
-    % leave-one-out robustness (matters at n = 7)
-    xi = x(ok); yi = y(ok); n = numel(xi);
-    rhoLOO = nan(n, 1); pLOO = nan(n, 1);
-    for k = 1:n
-        keep = true(n, 1); keep(k) = false;
-        [rhoLOO(k), pLOO(k)] = corr(xi(keep), yi(keep), 'Type', 'Spearman');
-    end
-    fprintf('    leave-one-out: rho in [%.3f, %.3f], max p = %.4f\n', min(rhoLOO), max(rhoLOO), max(pLOO));
-end
-
-%% ------------------------------------------------- ABM vs experiment timing
+%% ABM vs experiment timing
 section('ABM vs experiment: completion time (min)');
 for c = 1:nC
     sim  = results.([simcond{c} '_avgnt']){best.(simcond{c})}.completion_times(:) / 60;
@@ -143,7 +99,7 @@ for c = 1:2
     end
 end
 
-%% --------------------------------------------------------- scaling exponents
+%% scaling exponents
 section('Early-regime scaling exponent of bridge length');
 for c = 1:nC
     [b, used] = scaling_exponents(data{c}.Data, data{c}.Stats.CompletionTimesSec(:), ...
@@ -156,15 +112,7 @@ for c = 1:nC
     end
 end
 
-%% ---------------------------------------------------- bridge angle KS test
-section('KS test: bridge angle vs uniform on [0, pi]');
-T = readtable('ant bridge angle tracking.csv');   % reads the entire sheet
-data_ang = T.("angle_diff");       % extract the column by header name
-[h, p, ksstat] = test_uniform(data_ang, 0, pi, 0.05);
-fprintf('  D = %.3f, p = %.4f, reject uniform at 0.05: %d (n = %d)\n', ...
-    ksstat, p, h, sum(~isnan(data_ang)));
-
-%% ------------------------------------------------------------ joining GLMM
+%% joining GLMM
 % binomial GLMM: probability of joining a bridge vs distance from rim (cm),
 % video (trial) as random intercept, fit separately per fill type.
 section('Binomial GLMM: P(join) ~ distance from rim + (1 | trial)');
@@ -195,7 +143,7 @@ for c = 1:numel(fills)
 end
 fprintf('\n');
 
-%% ------------------------------------------------ completion rate (Fisher)
+%% completion rate (Fisher)
 section('Completion rate: underfill vs overfill (Fisher exact, two-tailed)');
 % {label, [overfill completed, overfill total], [underfill completed, underfill total]}
 rate_sets = { ...
@@ -213,7 +161,7 @@ for k = 1:size(rate_sets, 1)
         p, st.OddsRatio, st.ConfidenceInterval(1), st.ConfidenceInterval(2));
 end
 
-%% ------------------------------- spread of normalized-time trajectories
+%% spread of normalized-time trajectories
 % Rough measure of timescale invariance: variance across trials of bridge
 % length at each t/t*, averaged over t/t* in [0, 1]. Smaller = trajectories
 % collapse more tightly once time is rescaled.
@@ -247,49 +195,7 @@ for c = 1:2
         labels{c}, mv, sqrt(mv) * 6, size(X, 1), best.(simcond{c}));
 end
 
-%% ---------------------------------------- bowl coverage at completion frame
-covC = cell(1, nC);                          % coverage at completion, one value per trial
-for c = 1:nC
-    D = data{c}.Data;
-    v = nan(numel(D), 1);
-    for i = 1:numel(D)
-        tr = getel(D, i);
-        f  = tr.(cov_field);
-        cf = tr.CompletionFrame;
-        if cf >= 1 && cf <= numel(f)
-            v(i) = f(cf);
-        end
-    end
-    covC{c} = v;
-end
-
-section('Bowl coverage fraction at completion');
-for c = 1:nC
-    f = covC{c};
-    fprintf('  %-18s %.3f +/- %.3f (n = %d), CV = %.3f\n', labels{c}, ...
-        mean(f, 'omitnan'), std(f, 'omitnan'), sum(~isnan(f)), ...
-        std(f, 'omitnan') / mean(f, 'omitnan'));
-end
-
-section('Bowl coverage at completion: underfill vs overfill (two-tailed)');
-cU = covC{1}(~isnan(covC{1}));
-for c = 2:nC
-    cO = covC{c}(~isnan(covC{c}));
-    welch(sprintf('Underfill vs %s', labels{c}), cU, cO, '');
-    p_rs = ranksum(cU, cO);
-    fprintf('    Wilcoxon rank-sum: p = %.4f (two-tailed, n = %d vs %d)\n', p_rs, numel(cU), numel(cO));
-end
-
-section('Spearman correlation: coverage at completion vs completion time');
-for c = 1:nC
-    x  = covC{c};
-    y  = data{c}.Stats.CompletionTimesSec(:) / 60;
-    ok = ~isnan(x) & ~isnan(y);
-    [rho, p] = corr(x(ok), y(ok), 'Type', 'Spearman');
-    fprintf('  %-18s rho = %.3f, p = %.4f (two-tailed), n = %d\n', labels{c}, rho, p, sum(ok));
-end
-
-%% ------------------- constant-P_B (non-preferential) vs best-fit ABM timing
+%% constant-P_B (non-preferential) vs best-fit ABM timing
 % Two-tailed Welch tests on simulated completion times, constant-P_B runs vs
 % the distance-dependent best-fit set, per condition. Loading and run
 % matching follow fit_and_plot_abm.m. Positive t = constant P_B slower.
@@ -325,8 +231,41 @@ for c = 1:2
     end
 end
 
+%% Bridge orientation relative to the nest (KS vs uniform)
+% points come from collect_bridge_points.m
+scriptDir  = fileparts(mfilename('fullpath'));
+pointsFile = fullfile(scriptDir, '..', 'data', 'bridge_screenshots', ...
+                      'bridge_angle_points.mat');
+S    = load(pointsFile, 'pts');
+keys = fieldnames(S.pts);
+ang  = cellfun(@(k) angle_diff(S.pts.(k)), keys);   % radians, in [0, pi]
 
-%% ---------------------------------------------------------------- helpers
+U  = ang(startsWith(keys, 'underfill_bridges_'));
+O  = ang(startsWith(keys, 'overfill_bridges_'));
+OL = ang(startsWith(keys, 'overfill_long_bridges_'));
+
+groups = { ...
+    'Underfill',           U; ...
+    'Overfill',            O; ...
+    'Overfill incl. long', [O; OL]};
+
+unif = makedist('Uniform', 'lower', 0, 'upper', pi);
+
+fprintf('\n=== KS test: bridge-home angle vs uniform on [0, pi] ===\n');
+for g = 1:size(groups, 1)
+    x = groups{g, 2};
+    n = numel(x);
+    if n < 2
+        fprintf('  %-20s n = %d, too few to test\n', groups{g, 1}, n);
+        continue
+    end
+    [~, p, D] = kstest(x, 'CDF', unif);
+    fprintf('  %-20s n = %2d   D = %.3f   p = %.3f   mean = %5.1f deg\n', ...
+        groups{g, 1}, n, D, p, rad2deg(mean(x)));
+end
+
+
+%% helpers
 function section(title)
 fprintf('\n=== %s ===\n', title);
 end
@@ -449,4 +388,11 @@ for i = 1:numel(D)
     y = y(~isnan(y));
     if ~isempty(y); v(i) = fn(y); end
 end
+end
+
+function d = angle_diff(p)
+% Unsigned angle at the food between bridge base and home, in [0, pi]
+vb = p.bridge - p.food;
+vh = p.home   - p.food;
+d  = abs(atan2(vb(1) * vh(2) - vb(2) * vh(1), dot(vb, vh)));
 end
