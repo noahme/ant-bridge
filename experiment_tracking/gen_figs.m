@@ -142,7 +142,7 @@ COL_EXP   = [0.20 0.45 0.80];
 COL_ABM   = [0.85 0.20 0.20];
 COL_GP    = [0.93 0.78 0.20];
 COL_OC    = [0.55 0.10 0.10];
-OC_FILE   = 'result_for_loglog.csv';
+OC_FILE   = '../data/occupancy_chain_data/result_for_loglog.csv';
 tauGrid   = logspace(log10(TAU_MIN), 0, 400);
 
 % experiment
