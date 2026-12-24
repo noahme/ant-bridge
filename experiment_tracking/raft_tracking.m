@@ -1,5 +1,10 @@
 all_raft_tracking_results = struct();
-
+datadir = '../data/video_tracking_data/underfill';
+if ~isfolder(datadir)
+    fprintf('Folder not found: %s\nThe video tracking files are available for download at: %s\n', ...
+        datadir, 'LINK');
+    return
+end
 [file_paths, file_names] = ListFiles('../data/video_tracking_data/underfill/*.mat');
 valid_idx = cellfun(@(name) name(1) ~= '.', file_names);
 file_paths = file_paths(valid_idx);

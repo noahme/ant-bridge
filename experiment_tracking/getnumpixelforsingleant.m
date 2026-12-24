@@ -1,17 +1,15 @@
-clear;
-
-%num pixels is the num pixels in the dilated image
-
+% obtains a rough estimate for the number of pixels a single ant covers,
+% used for estimating the number of ants in a raft in raft_tracking.m
 render = true;
-
-reload = true;
-
-filename = 'P21-A5-tracking';
-
-if reload
-    tracking_results = load(['/Users/noah/CRABLab/rafttracking/test_data_4/' filename '.mat']);
-    tracking_results = tracking_results.tracking_results;
+datadir = '../data/video_tracking_data/underfill';
+if ~isfolder(datadir)
+    fprintf('Folder not found: %s\nThe video tracking files are available for download at: %s\n', ...
+        datadir, 'LINK');
+    return
 end
+filename = 'P21-A5-tracking';
+tracking_results = load(['..data/video_tracking_data/underfill/' filename '.mat']);
+tracking_results = tracking_results.tracking_results;
 
 num_frames = length(tracking_results.Frames);
 coords = {num_frames};
@@ -112,10 +110,6 @@ avg = num_pix_in_raft ./ num_ants_in_raft
 mean(avg)
 
 function circle(x,y,r)
-%x and y are the coordinates of the center of the circle
-%r is the radius of the circle
-%0.01 is the angle step, bigger values will draw the circle faster but
-%you might notice imperfections (not very smooth)
 ang=0:0.01:2*pi; 
 xp=r*cos(ang);
 yp=r*sin(ang);

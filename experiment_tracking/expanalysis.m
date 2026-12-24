@@ -3,7 +3,12 @@ create_analyzed_data('overfill_long_trials_removed')
 create_analyzed_data('underfill')
 
 function create_analyzed_data(type)
-%datapath = ['../data/video_tracking_data/' type '/*.mat'];
+datadir = ['../data/video_tracking_data/' type];
+if ~isfolder(datadir)
+    fprintf('Folder not found: %s\nThe video tracking files are available for download at: %s\n', ...
+        datadir, 'LINK');
+    return
+end
 datapath = ['../data/video_tracking_data/' type '/*.mat'];
 savename = ['exp_' type];
 
