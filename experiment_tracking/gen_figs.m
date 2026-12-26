@@ -243,7 +243,7 @@ function results = load_sim_results(folder)
 files = dir(fullfile(folder, '*.mat'));
 results = struct;
 for k = 1:numel(files)
-    tokens = strsplit(files(k).name(1:end-4), '>');
+    tokens = strsplit(files(k).name(1:end-4), '__');
     type = tokens{3};
     if ~isfield(results, type)
         results.(type) = {};

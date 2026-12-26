@@ -20,7 +20,7 @@ oa = load([datapath 'exp_overfill.mat']);                      overfill_all = oa
 files = dir(fullfile(simfolder, '*.mat'));
 results = struct;
 for k = 1:numel(files)
-    tokens = strsplit(files(k).name(1:end-4), '>');
+    tokens = strsplit(files(k).name(1:end-4), '__');
     type = tokens{3};
     S = load(fullfile(simfolder, files(k).name));
     if ~isfield(results, type); results.(type) = {}; end
@@ -207,7 +207,7 @@ NONPREF_INDEX = [];   % [] = auto-match best-fit params (as in fit_and_plot_abm.
 nonpref = struct;
 npfiles = dir(fullfile(NONPREF_DIR, '*.mat'));
 for k = 1:numel(npfiles)
-    tokens = strsplit(npfiles(k).name(1:end-4), '>');
+    tokens = strsplit(npfiles(k).name(1:end-4), '__');
     type = tokens{3};
     if ~isfield(nonpref, type); nonpref.(type) = {}; end
     nonpref.(type){end+1} = load(fullfile(NONPREF_DIR, npfiles(k).name));
