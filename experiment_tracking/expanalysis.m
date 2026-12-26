@@ -168,7 +168,7 @@ for i = 1:numFrames
     end
 end
 minDistToFood = -minDistToFood + maxMinFoodDist;
-data.MinDistToFood = minDistToFood ./ minDistToFood(end); %CHANGE AFTER APS
+data.MinDistToFood = minDistToFood ./ minDistToFood(end);
 data.MaxDist = extents;
 
 

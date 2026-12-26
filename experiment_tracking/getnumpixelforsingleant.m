@@ -3,7 +3,7 @@
 get_datadir();
 render = true;
 filename = 'P21-A5-tracking';
-tracking_results = load(['..data/video_tracking_data/underfill/' filename '.mat']);
+tracking_results = load(['../data/video_tracking_data/underfill/' filename '.mat']);
 tracking_results = tracking_results.tracking_results;
 
 num_frames = length(tracking_results.Frames);

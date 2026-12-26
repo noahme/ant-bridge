@@ -1,5 +1,5 @@
 function datadir = get_datadir()
-url = 'LINK';
+url = 'https://doi.org/10.5281/zenodo.25662370';
 datadir = '../data';
 
 if ~isfolder(datadir)

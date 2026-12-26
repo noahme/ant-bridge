@@ -5,18 +5,29 @@ end
 % List video files to process
 video_path = get_videosdir();
 
-% Create data folder structure
+% Create any missing folders
 datadir = '../data';
-subfolders = {'video_tracking_data', 'matlab_sim_data', 'bridge_screenshots', ...
-              'analyzed_video_data', 'NT_curves', 'sim_movies', 'sim_results'};
+data_subfolders = { ...
+    'video_tracking_data/underfill', ...
+    'video_tracking_data/overfill', ...
+    'video_tracking_data/overfill_long_trials_removed', ...
+    'analyzed_video_data', ...
+    'NT_curves', ...
+    'bridge_screenshots/underfill_bridges', ...
+    'bridge_screenshots/overfill_bridges', ...
+    'bridge_screenshots/overfill_long_bridges', ...
+    'sim_results/videos', ...
+    'sim_results/chosen_result_for_nonpref', ...
+    'matlab_sim_data/nonpref'};
 
-if isfolder(datadir)
-    error('setup:dataExists', ...
-        'Data folder already exists: %s\nNo folders were created or changed.', datadir);
-end
+% Intermediate outputs of this script, relative to the current folder
+local_folders = {'medians', 'calibration', 'tracking_data'};
 
-for k = 1:numel(subfolders)
-    mkdir(fullfile(datadir, subfolders{k}));
+folders = [fullfile(datadir, data_subfolders), local_folders];
+for k = 1:numel(folders)
+    if ~isfolder(folders{k})
+        mkdir(folders{k});
+    end
 end
 
 [file_paths, file_names] = ListFiles([video_path '/*.mp4']);
@@ -51,7 +62,6 @@ for k = 1:length(file_paths)
 end
 
 % Process the files
-%for i = 1:numel(file_paths)
 for i = 1:numel(file_paths)
     ProcessVideoFile(file_paths{i}, prefix_list{i});
 end
@@ -278,17 +288,6 @@ while (hasFrame(vid))
     
     CC.MinDistanceToFood = inf;
     CC.MaxExtent = 0;
-
-%     for i = 1:numel(CC.NumPixels)
-%         p = CC.PixelIdxList{i};
-%         mat = zeros(length,width);
-%         mat(p) = 1;
-%         stats = regionprops(mat, 'Area', 'Perimeter');
-%         CC.Area(i) = stats.Area;
-%         CC.Perimeter(i) = stats.Perimeter;
-%     end
-    %stats = regionprops(CC, 'Area', 'Perimeter');
-    
     % Determine which connected components reach the rim
     for i = 1:numel(CC.NumPixels)
         CC.ExtendsToRim(i) = (any(R(CC.PixelIdxList{i}) >= calibration.WaterRadius));
@@ -374,17 +373,6 @@ while (hasFrame(vid))
 
     tracking.Angles = 180:-sliceDeg:-179;
     ants_on_water = binarized & water_pixels;
-%     for i = 180:-sliceDeg:-179
-%         
-%         stuff = R_food(ants_on_water & angle{(i + 180) ./ sliceDeg});
-%         extent = min(stuff);
-% 
-%         if (isempty(extent) || max(stuff) < radius*0.9)
-%             tracking.Angles((i + 180) ./ sliceDeg) = radius;
-%         else
-%             tracking.Angles((i + 180) ./ sliceDeg) = extent;
-%         end
-%     end
     img = zeros(size(I));
     vidSlices = zeros(numangles, numcircles);
     vidSlicesProportions = zeros(numangles, numcircles);
@@ -409,66 +397,25 @@ while (hasFrame(vid))
     if (mod(frame_count, output_tracking_video_every) == 0 || mod(frame_count, should_draw_every) == 0)
         I = double(I);
         
-        %frames{end + 1} = binarized;
-        
         cm = turbo(num_components_on_the_rim + 2);
         cm([1 end], :) = [];
         cm = uint8(round(cm * 255));
         
         
         component_idx = 0;
-%         newim = zeros(size(I));
-%         for i = 1:numel(CC.NumPixels)
-%             if (CC.ExtendsToRim(i))
-%                 component_idx = component_idx + 1;
-%                 %img(CC.PixelIdxList{i}) = component_idx;
-%                 %img(CC.PixelIdxList{i}) = 1;
-%                 p = CC.PixelIdxList{i};
-%                 [x,y] = ind2sub([length,width], p);
-%                 %[k, v] = boundary(x, y);
-%                 [k, v] = convhull(x, y);
-%                 %mat = zeros(724, 724);
-%                 %mat(x(k), y(k)) = 1;
-%                 %mat = imdilate(mat, CircleEl(10));
-%                 coords = sub2ind([length, width], x(k), y(k));
-%                 %newim(coords) = 1;
-%                 %ccpixels(coords) = 1;
-% 
-%                 %coords = imdilate(coords, CircleEl(100));
-%                 img(coords) = 1;
-%             end
-%         end
-% %         newim = bwboundaries(ccpixels, 'noholes');
-% %         imshow(newim);
-% %         %imshow(bwconvhull(newim));
-% %         img = imdilate(img, dilation_element);
-% % 
-% %         %ccpixels = insertShape(ccpixels, 'Circle', [calibration.WaterCenter - [range_x(1) range_y(1)] calibration.WaterRadius], 'LineWidth', 2, 'Color', [0 0 0], 'Opacity', 0.5);
-% %         %ccpixels = imdilate(ccpixels, dilation_element);
-% %         ccpixels = imfill(ccpixels, 'holes');
-% %         %imshow(ccpixels);
-% %         %img(ccpixels == 1) = 1;
-
         img = img + 2;
         img(binarized) = 1;
         
         if (isempty(running_average))
             running_average = Iconnected + binarized;
         end
-        
-        
-        %which_excess = (conv2(ants_on_water, CircleEl(11), 'same') .* Iconnected > 70);
-        
+       
         kernel = CircleEl(9);
-        %kernel = kernel / sum(kernel(:));
-        
         if (~exist('threshold', 'var'))
             threshold = 5;
         end
         
         if (excess_tracking)
-            %which_excess = conv2(binarized, kernel, 'same') ./ conv2(Iconnected - binarized, kernel, 'same') > threshold;
-            %which_excess = (Iconnected + binarized) ./ running_average > 2;
             which_excess = conv2(ants_on_water, kernel, 'same') .* Iconnected >= 45;
             img(which_excess & binarized) = 4;
         end
@@ -486,33 +433,22 @@ while (hasFrame(vid))
         for i = 1:numel(CC.NumPixels)
             if (CC.ExtendsToRim(i))
                 p = [Xframe(CC.MinDistanceToFoodPixel(i)) Yframe(CC.MinDistanceToFoodPixel(i))];
-                %img = insertShape(img, 'Line', [p - [range_x(1) range_y(1)] calibration.FoodCenter - [range_x(1) range_y(1)]], 'LineWidth', 2, 'Color', [77 91 255], 'Opacity', 0.1);
             end
         end
 
         for i = 1:numel(CC.NumPixels)
             img(CC.PixelIdxList{i}) = 1;
-            if (CC.NumPixels(i) > 1000)
-                %img = insertShape(img, 'FilledCircle', [CC.CenterOfMassCoords{i} + calibration.WaterCenter - [range_x(1) range_y(1)] 10], 'color', [0 0 0]);
-            end
-            
         end
         
         img = insertShape(img, 'FilledCircle', [calibration.FoodCenter - [range_x(1) range_y(1)] calibration.FoodRadius], 'LineWidth', 2, 'Color', [252, 186, 3], 'Opacity', 0.5);
         img = insertShape(img, 'Circle', [calibration.WaterCenter - [range_x(1) range_y(1)] calibration.WaterRadius], 'LineWidth', 2, 'Color', [0 0 0], 'Opacity', 0.5);
-        
-        if (output_video_every)
-            %vout.writeVideo(single(binarized));
-        end
         
         if (mod(frame_count, output_tracking_video_every) == 0)
             vtracking.writeVideo(img);
         end
         
         if (mod(frame_count, should_draw_every) == 0)
-            %imagesc(binarized + I);
             image(img);
-            %imagesc((Iconnected + binarized) ./ running_average > 2);
             axis equal
             drawnow();
         end
@@ -522,12 +458,6 @@ while (hasFrame(vid))
     %
     %
     if (max(size(tracking.Components.ExtendsToRim) > 0))
-        if (any(~tracking.Components.ExtendsToRim))
-            x=5;
-        end
-        if (size(tracking.Components.ExtendsToRim) ~= size(tracking.Components.MinDistanceToFood))
-            error('something wrong');
-        end
         tracking.Components.MinDistanceToFood(~tracking.Components.ExtendsToRim) = inf;
         min(tracking.Components.MinDistanceToFood);
         savedArr(index) = min(tracking.Components.MinDistanceToFood);
@@ -537,11 +467,7 @@ while (hasFrame(vid))
             framesConnected = 0;
         end
     end
-    
-    %if (frame_count == 300)
-        %break;
-    %end
-    %return;
+   
 end
 x=5;
 if (output_video_every)
@@ -553,10 +479,6 @@ if (output_tracking_video_every)
 end
 
 tracking_results.Frames = tracking_list;
-
-if (output_tracking)
-    %save(sprintf('%s-tracking.mat', prefix), 'tracking_results', '-v7.3');
-end
 
 save(sprintf('tracking_data/%s-tracking.mat', prefix), 'tracking_results', '-v7.3');
 
@@ -570,7 +492,7 @@ vid_frame = readFrame(vid);
 
 frames = {vid_frame};
 
-for i = 1:300 %1000
+for i = 1:300
     frame = readFrame(vid);
     frames{end + 1} = frame;
     
@@ -601,11 +523,6 @@ delete(vid);
 end
 
 function [calibration] = GenerateOrReadCalibration(file_path, median_image_path)
-%vid = VideoReader(file_path);
-%vid.CurrentTime = 0;
-
-%I = readFrame(vid);
-
 if (exist(file_path, 'file'))
     calibration = load(file_path);
     calibration = calibration.calibration;
@@ -686,8 +603,6 @@ plot(points(:, 1), points(:, 2), '--g');
 hold off;
 
 save(file_path, 'calibration');
-
-%vid.close();
 end
 
 function [c, r] = FindCircle(xy)
