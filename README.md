@@ -1,6 +1,6 @@
 # Ant Pontoon Bridging experiment analysis & agent-based model
 
-This repository contains all code used in the paper aside from the occupancy chain model: experiment video processing, data analysis, the agent-based model, and the growth process model.
+This repository contains all code used in the paper aside from the occupancy chain model: code for experiment video processing, data analysis, the agent-based model, and the growth process model.
 
 ## Reproducing paper figures & statistics
 
