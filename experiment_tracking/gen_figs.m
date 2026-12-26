@@ -1,3 +1,4 @@
+get_datadir()
 SIM_DIR = '../data/matlab_sim_data';
 NONPREF_DIR = fullfile(SIM_DIR, 'nonpref');  % constant-P_B runs
 EXP_DIR = '../data/analyzed_video_data/';
@@ -142,7 +143,7 @@ COL_EXP   = [0.20 0.45 0.80];
 COL_ABM   = [0.85 0.20 0.20];
 COL_GP    = [0.93 0.78 0.20];
 COL_OC    = [0.55 0.10 0.10];
-OC_FILE   = '../data/occupancy_chain_data/result_for_loglog.csv';
+OC_FILE   = '../external_data/occupancy_chain.csv';
 tauGrid   = logspace(log10(TAU_MIN), 0, 400);
 
 % experiment

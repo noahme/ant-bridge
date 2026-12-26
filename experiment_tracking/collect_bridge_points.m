@@ -1,3 +1,4 @@
+get_datadir();
 REDO_ALL = false;   % true = re-click every image
 
 scriptDir  = fileparts(mfilename('fullpath'));

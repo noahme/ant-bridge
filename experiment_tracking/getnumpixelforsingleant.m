@@ -1,12 +1,7 @@
 % obtains a rough estimate for the number of pixels a single ant covers,
 % used for estimating the number of ants in a raft in raft_tracking.m
+get_datadir();
 render = true;
-datadir = '../data/video_tracking_data/underfill';
-if ~isfolder(datadir)
-    fprintf('Folder not found: %s\nThe video tracking files are available for download at: %s\n', ...
-        datadir, 'LINK');
-    return
-end
 filename = 'P21-A5-tracking';
 tracking_results = load(['..data/video_tracking_data/underfill/' filename '.mat']);
 tracking_results = tracking_results.tracking_results;

@@ -1,3 +1,4 @@
+get_datadir()
 T_SKIP = 0;
 EXP_FIT_RANGE = [0.05 0.3];
 FIT_OBJECTIVE = 'curve';
@@ -5,7 +6,7 @@ datapath    = '../data/analyzed_video_data/';
 simfolder   = '/Users/noah/CRABLab/ant github/AntBridge/data/matlab_sim_data';
 time_field  = 'Time';
 proto_field = 'NumBridges';
-join_file   = '../data/individual_join_tracking.csv';
+join_file   = '../external_data/individual_join_tracking.csv';
 cov_field   = 'BowlFraction';
 len_field   = 'MaxDist';
 raft_params = {'P_rr', 'P_rl'}; % rafting parameters

@@ -1,17 +1,25 @@
-% make a designated folder for the videos, put a path object here
-% also the output path does not go to where i have them, so set the output
-% path
-
-
-%fclose('all');
-%clear all;
-
 if (0)
     close all;
 end
 
 % List video files to process
-[file_paths, file_names] = ListFiles('/Volumes/TOSHIBA EXT/GT research/Ant experiment videos/cut videos for tracking/*.mp4');
+video_path = get_videosdir();
+
+% Create data folder structure
+datadir = '../data';
+subfolders = {'video_tracking_data', 'matlab_sim_data', 'bridge_screenshots', ...
+              'analyzed_video_data', 'NT_curves', 'sim_movies', 'sim_results'};
+
+if isfolder(datadir)
+    error('setup:dataExists', ...
+        'Data folder already exists: %s\nNo folders were created or changed.', datadir);
+end
+
+for k = 1:numel(subfolders)
+    mkdir(fullfile(datadir, subfolders{k}));
+end
+
+[file_paths, file_names] = ListFiles([video_path '/*.mp4']);
 % Remove entries where the file name starts with a dot
 valid_idx = cellfun(@(name) name(1) ~= '.', file_names);
 file_paths = file_paths(valid_idx);

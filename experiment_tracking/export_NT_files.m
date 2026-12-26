@@ -1,3 +1,4 @@
+get_datadir();
 datapath    = '../data/analyzed_video_data/';
 output_root = '../data/NT_curves/';
 field       = 'BowlFraction';
